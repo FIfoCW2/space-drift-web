@@ -16,7 +16,9 @@ A **ajuda leve**, ativada por padrão, aplica pequenas correções de direção 
 - **P / Esc:** pausar. **R:** recolocar manualmente o carro na pista. **C:** alternar câmera.
 - **Celular:** arrastar o volante e segurar os pedais.
 
-A seleção das pistas também funciona com as setas ou a roda do mouse sobre os cartões. Cada pista tem aproximadamente 2,2 km e 66 m de largura, com curvas, subidas e descidas. Guard rails com colisão começam até 65 m antes das curvas e seguem até 25 m depois. O contato do carro usa os mesmos triângulos da superfície visível da pista, inclusive nas rampas. As proteções reagem fisicamente à batida. A largura foi triplicada de 22 para 66 metros nas quatro pistas. Os testes de dirigibilidade completam os quatro percursos em 61–67 segundos. O tempo real depende da pilotagem. Sair da pista não aciona uma correção: use R ou o botão de reposicionamento para voltar. Recordes ficam somente no armazenamento do navegador.
+A seleção das pistas também funciona com as setas ou a roda do mouse sobre os cartões. Cada pista tem aproximadamente 2,2 km e 33 m de largura. As curvas têm cerca de 50% mais curvatura no ápice em relação à versão de 66 m. Os adversários calculam quando frear pela distância até a curva. Nos testes com os três carros, os percursos levam de 61 a 69 segundos. O tempo real depende da pilotagem.
+
+Guard rails com colisão começam até 65 m antes das curvas e seguem até 25 m depois. O contato do carro usa os mesmos triângulos da superfície visível da pista, inclusive nas rampas. Use R ou o botão de reposicionamento para voltar à pista se cair. Os recordes ficam no armazenamento do navegador.
 
 ## Visual
 
@@ -59,6 +61,7 @@ O build reúne Three.js e todos os modelos localmente, sem depender de CDN duran
 ## Estrutura
 
 - `src/physics.js`: simulação do arcade, rotas, combo e estados de drift, independente do renderer.
+- `scripts/build-routes.mjs` gera os quatro traçados, mapas e posições dos elementos. Rode `node scripts/build-routes.mjs` após alterar a geometria.
 - `src/render.js`: cenas Three.js, materiais, luzes, efeitos e volante.
 - `src/road-surface.js`: geometria compartilhada entre o asfalto visível e o contato do carro.
 - `src/guardrails.js`: trechos protegidos e colisão física das defensas.

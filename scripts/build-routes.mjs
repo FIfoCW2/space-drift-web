@@ -6,20 +6,40 @@ const defs={
  costa_pastel:{closed:true,color:'#78e2ce',points:[[0,9,0],[20,15,100],[105,25,140],[200,8,85],[260,7,-25],[195,17,-105],[85,30,-70],[45,18,-160],[-65,10,-180],[-130,6,-75],[-90,16,10]],props:['coral_island','palm_tree','buoy'],landmark:'coral_rock_arch'},
  caldeira_neon:{closed:true,color:'#ff8159',points:[[0,16,0],[0,30,110],[90,45,170],[180,22,100],[165,10,0],[230,20,-90],[180,42,-210],[70,48,-230],[90,23,-115],[-25,12,-105],[-90,32,-200],[-170,50,-160],[-180,26,-40],[-85,16,30]],props:['basalt_spire','crystal_cluster','volcanic_rock'],landmark:'volcano'}
 };
-const ROAD_WIDTH=66;
+const ROAD_WIDTH=33;
+const TARGET_LENGTH=2200;
+const APEX_CURVATURE_FACTOR=1.5;
 const angle=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
 class SmoothRoute extends Curve {
- constructor(points,closed){super();this.points=closed?points:[points[0],points[0],...points,points.at(-1),points.at(-1)];this.closed=closed;}
+ constructor(points,closed,blend){
+  super();this.points=closed?points:[points[0],points[0],...points,points.at(-1),points.at(-1)];
+  this.closed=closed;this.blend=blend;this.arcLengthDivisions=5000;
+ }
  getPoint(u,target=new Vector3()){
-  const count=this.closed?this.points.length:this.points.length-3;const v=Math.min(u,.999999999)*count,i=Math.floor(v),t=v-i;
-  const weights=[(1-t)**3/6,(3*t**3-6*t*t+4)/6,(-3*t**3+3*t*t+3*t+1)/6,t**3/6];target.set(0,0,0);
+  const count=this.closed?this.points.length:this.points.length-3;
+  const trim=this.closed?0:1-this.blend;
+  const v=trim+u*(count-2*trim),i=Math.min(count-1,Math.floor(v)),t=v-i;
+  // Round the two ends of each straight with a compact cubic blend. A span
+  // of 1 is the original uniform B-spline. Shorter spans keep C2 continuity
+  // and the apex tangent, increasing the apex curvature in inverse proportion.
+  const left=Math.max(0,this.blend-t)**3/(6*this.blend**2);
+  const right=Math.max(0,this.blend-1+t)**3/(6*this.blend**2);
+  const weights=[left,1-t-2*left+right,t+left-2*right,right];target.set(0,0,0);
   for(let j=0;j<4;j++){const idx=this.closed?(i+j-1+this.points.length)%this.points.length:i+j;target.addScaledVector(this.points[idx],weights[j]);}return target;
  }
 }
+function makeRoute(def){
+ const scaled=(scale,blend)=>new SmoothRoute(def.points.map(([x,y,z])=>new Vector3(x*scale,y,z*scale)),def.closed,blend);
+ let scale=1;
+ for(let i=0;i<4;i++)scale*=TARGET_LENGTH/scaled(scale,1).getLength();
+ // Length normalization also changes horizontal radii. Compensate for it
+ // when setting the corner span, leaving elevations and total length intact.
+ const cornerSize=scale/APEX_CURVATURE_FACTOR;
+ for(let i=0;i<6;i++)scale*=TARGET_LENGTH/scaled(scale,cornerSize/scale).getLength();
+ return scaled(scale,cornerSize/scale);
+}
 for(const [id,def] of Object.entries(defs)){
- let points=def.points.map(p=>new Vector3(...p));
- for(let i=0;i<4;i++){const c=new SmoothRoute(points,def.closed);c.arcLengthDivisions=5000;const factor=2200/c.getLength();points=points.map(p=>new Vector3(p.x*factor,p.y,p.z*factor));}
- const curve=new SmoothRoute(points,def.closed);curve.arcLengthDivisions=5000;
+ const curve=makeRoute(def);
  const positions=curve.getSpacedPoints(1100),samples=[];let length=0,lastYaw=0;
  for(let i=0;i<positions.length;i++){const t=i/(positions.length-1),tangent=curve.getTangentAt(Math.min(.999999,Math.max(.000001,t)));const raw=Math.atan2(tangent.x,tangent.z);const yaw=i?lastYaw+angle(lastYaw,raw):raw;if(i)length+=positions[i].distanceTo(positions[i-1]);samples.push({s_m:length,position_m:positions[i].toArray(),yaw_rad:yaw,curvature_inv_m:0});lastYaw=yaw;}
  if(def.closed)samples.at(-1).yaw_rad=samples[0].yaw_rad+Math.PI*2*Math.round((samples.at(-1).yaw_rad-samples[0].yaw_rad)/(Math.PI*2));

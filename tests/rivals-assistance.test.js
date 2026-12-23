@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {Race,clamp,angleDelta,steeringAngle} from '../src/physics.js';
+import {Race} from '../src/physics.js';
+import {driveLap} from './test-driver.js';
 import {RivalGrid,resolveCarContact} from '../src/rivals.js';
 const ids=['orbita_rosa','serra_de_barro','costa_pastel','caldeira_neon'];
 const load=id=>JSON.parse(readFileSync(new URL(`../public/assets/tracks/${id}/layout.json`,import.meta.url)));
@@ -31,13 +32,13 @@ test('car-to-car bumps separate bodies, preserve heading and do not add energy',
 });
 test('three cars remain on the surface and close together for a full run on each track',()=>{
  for(const id of ids){const player=new Race(load(id)),grid=new RivalGrid(player.layout,player);let maxGap=0;
-  for(let i=0;i<9000&&!player.finished;i++){
-   const near=player.route.nearest(player.x,player.z),look=12+player.speed*.55,p=player.route.at(near.s+look),alpha=angleDelta(player.yaw,Math.atan2(p.x-player.x,p.z-player.z));
-   const steer=clamp(-Math.atan(2*Math.sin(alpha)*2.65/look)/steeringAngle(player.speed),-1,1);
-   let c=.001;for(let s=0;s<=60;s+=5)c=Math.max(c,Math.abs(player.route.at(near.s+s).curvature));const desired=Math.min(38,Math.sqrt(11/c));
-   player.update(1/60,{steer,gas:player.speed<desired,brake:player.speed>desired+2});grid.update(1/60,player);
+  for(let i=0;i<9000&&!(player.finished&&grid.racers.every(car=>car.finished));i++){
+   const racing=!player.finished;
+   player.update(1/60,driveLap(player));grid.update(1/60,player);
+   if(racing&&player.finished)assert.ok(grid.position(player)>=1&&grid.position(player)<=3);
+   assert.ok(player.grounded&&!player.crashed,`${id}: player off surface`);
    for(const car of grid.racers){assert.ok([car.x,car.y,car.z,car.yaw,car.speed].every(Number.isFinite));assert.ok(car.grounded&&!car.crashed,`${id}: rival off surface`);assert.equal(car.recoveries,0);maxGap=Math.max(maxGap,Math.abs(car.distance-player.distance));}
   }
-  assert.ok(player.finished,id);assert.ok(maxGap<120,`${id}: spread ${maxGap}`);assert.ok(grid.position(player)>=1&&grid.position(player)<=3);
+  assert.ok(player.finished&&grid.racers.every(car=>car.finished),id);assert.ok(maxGap<120,`${id}: spread ${maxGap}`);
  }
 });

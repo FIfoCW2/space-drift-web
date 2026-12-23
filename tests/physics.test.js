@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {Race,Route,clamp,angleDelta,steeringAngle} from '../src/physics.js';
+import {Race,Route,angleDelta} from '../src/physics.js';
+import {driveLap} from './test-driver.js';
 const ids=['orbita_rosa','serra_de_barro','costa_pastel','caldeira_neon'];
 const unguarded=id=>{const layout=load(id);layout.guardrails={enabled:false};return layout;};
 const load=id=>JSON.parse(readFileSync(new URL(`../public/assets/tracks/${id}/layout.json`,import.meta.url)));
@@ -42,11 +43,7 @@ test('finishing requires ordered checkpoints, and finished runs cannot change',(
  r.checkpoint=3;r.z=2995.9;r.vz=18;r.update(1/60,{});assert.equal(r.finished,true);const before={time:r.time,score:r.score,physical:physical(r)};r.update(1/60,{gas:true,steer:1});assert.deepEqual({time:r.time,score:r.score,physical:physical(r)},before);
 });
 test('each route is driveable in about one minute with externally supplied controls',()=>{
- // Test driver only. No path-following controller is imported by the game.
  for(const id of ids){const r=new Race(load(id));for(let i=0;i<9000&&!r.finished&&!r.crashed;i++){
-  const near=r.route.nearest(r.x,r.z),look=12+r.speed*.55,p=r.route.at(near.s+look);
-  const alpha=angleDelta(r.yaw,Math.atan2(p.x-r.x,p.z-r.z));const steer=clamp(-Math.atan(2*Math.sin(alpha)*2.65/look)/steeringAngle(r.speed),-1,1);
-  let curvature=.001;for(let s=0;s<=60;s+=5)curvature=Math.max(curvature,Math.abs(r.route.at(near.s+s).curvature));const desired=Math.min(38,Math.sqrt(11/curvature));
-  r.update(1/60,{steer,gas:r.speed<desired,brake:r.speed>desired+2});
+  r.update(1/60,driveLap(r));
  }assert.ok(r.finished,`${id} not finished`);assert.equal(r.checkpoint,4);assert.equal(r.progress,1);assert.ok(r.time>58&&r.time<70,`${id}: ${r.time}s`);assert.equal(r.spins,0);}
 });

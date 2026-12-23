@@ -41,11 +41,34 @@ test('physical rails contain impacts on both sides and do not steer the car',()=
   }
  }
 });
-test('rails start before the curves and use the widened road edges',()=>{
- for(const id of ids){const layout=load(id);assert.equal(layout.road_width_m,66);const rails=guardrailSegments(layout);
+test('rails start before the curves and use the 33 m road edges',()=>{
+ for(const id of ids){const layout=load(id);assert.equal(layout.road_width_m,33);const rails=guardrailSegments(layout);
   const roadSamples=layout.route.samples;for(let i=35;i<roadSamples.length-40;i+=40){const p=roadSamples[i];if(Math.abs(p.curvature_inv_m)<layout.guardrails.curvature_threshold)continue;
    assert.ok(rails.some(r=>r.side===1&&r.s<=p.s_m-25&&r.s>=p.s_m-55),`${id} missing approach rail`);
   }
   for(const rail of rails){const nearest=roadSamples.reduce((best,p)=>Math.abs(p.s_m-rail.s)<Math.abs(best.s_m-rail.s)?p:best,roadSamples[0]);const expected=roadPoint(nearest,rail.side*(layout.road_width_m/2+.04));assert.ok(Math.hypot(expected[0]-rail.a[0],expected[2]-rail.a[2])<1e-6);}
+ }
+});
+test('each 2.2 km route has about 50% more peak curvature in the actual centerline',()=>{
+ // Baseline horizontal curvature in 1/m from the previous 66 m layouts.
+ const baseline={orbita_rosa:.0135942,serra_de_barro:.0212262,costa_pastel:.0116164,caldeira_neon:.0275853};
+ for(const id of ids){
+  const layout=load(id),points=layout.route.samples.map(p=>p.position_m);
+  assert.ok(Math.abs(layout.route.length_m-2200)<1,id);
+  if(layout.closed_loop)points.unshift(points.at(-2));
+  let peak=0;
+  for(let i=1;i<points.length-1;i++){
+   const a=points[i-1],b=points[i],c=points[i+1];
+   const ux=b[0]-a[0],uz=b[2]-a[2],vx=c[0]-b[0],vz=c[2]-b[2];
+   // Inverse circumradius through three positions, independent of steering metadata.
+   peak=Math.max(peak,2*Math.abs(ux*vz-uz*vx)/(Math.hypot(ux,uz)*Math.hypot(vx,vz)*Math.hypot(ux+vx,uz+vz)));
+  }
+  assert.ok(Math.abs(peak/baseline[id]-1.5)<.03,`${id}: curvature factor ${peak/baseline[id]}`);
+ }
+});
+test('tight turns never fold the pavement, edge strips or mountain shoulders',()=>{
+ for(const id of ids)for(const {vertices:[a,b,c],kind} of surfaceTriangles(load(id))){
+  const up=(b[2]-a[2])*(c[0]-a[0])-(b[0]-a[0])*(c[2]-a[2]);
+  assert.ok(up>0,`${id}: folded ${kind} at ${a}`);
  }
 });

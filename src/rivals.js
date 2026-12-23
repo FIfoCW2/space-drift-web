@@ -19,9 +19,14 @@ export class RivalGrid {
       const x=p.x+Math.cos(p.yaw)*lane,z=p.z-Math.sin(p.yaw)*lane;
       const alpha=angleDelta(car.yaw,Math.atan2(x-car.x,z-car.z));
       const steer=clamp(-Math.atan(2*Math.sin(alpha)*2.65/look)/steeringAngle(car.speed),-1,1);
-      let curvature=.001;for(let s=0;s<=65;s+=5)curvature=Math.max(curvature,Math.abs(car.route.at(near.s+s).curvature));
       const gap=car.distance-player.distance,pace=clamp(player.speed+2+car.rivalId*.7,20,38);
-      const target=Math.min(Math.sqrt(12/curvature),clamp(pace-gap*.12,14,38));
+      // Work back from each bend's safe speed using v² = v_corner² + 2ad.
+      // Leave 8 m for steering response instead of braking for the entire approach.
+      let target=clamp(pace-gap*.12,14,38);
+      for(let s=0;s<=65;s+=5){
+        const curvature=Math.abs(car.route.at(near.s+s).curvature);
+        if(curvature>0)target=Math.min(target,Math.sqrt(12/curvature+2*14*Math.max(0,s-8)));
+      }
       car.botInput={steer,gas:car.speed<target,brake:car.speed>target+1.5};car.update(dt,car.botInput);
     }
     const cars=[player,...this.racers];

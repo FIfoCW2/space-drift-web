@@ -1,7 +1,8 @@
 // Shared by the visible road and its collision surface. Coordinates are meters.
 export const roadPoint = (p,offset,down=0) => [p.position_m[0]+Math.cos(p.yaw_rad)*offset,p.position_m[1]+down,p.position_m[2]-Math.sin(p.yaw_rad)*offset];
 export function surfaceRibbons(layout) {
-  const half=layout.road_width_m/2,shoulder=half+23;
+  // Keep the hillside inside the minimum bend radius to avoid folded triangles.
+  const half=layout.road_width_m/2,shoulder=half+12;
   const ribbons=[{left:-half,right:half,leftY:0,rightY:0,kind:'road'},
     {left:-half-.3,right:-half,leftY:.025,rightY:.025,kind:'edge'},
     {left:half,right:half+.3,leftY:.025,rightY:.025,kind:'edge'}];
