@@ -14,11 +14,11 @@ Selecione uma pista e clique em **Entrar na órbita**. A condução é livre: vo
 - **P / Esc:** pausar. **R:** recolocar manualmente o carro na pista. **C:** alternar câmera.
 - **Celular:** arrastar o volante e segurar os pedais.
 
-A seleção das pistas também funciona com as setas ou a roda do mouse sobre os cartões. Cada pista tem aproximadamente 2,2 km, com novas curvas, subidas e descidas. Os testes de dirigibilidade completam os quatro percursos em 61–67 segundos. O tempo real depende da pilotagem. Sair da pista não aciona uma correção: use R ou o botão de reposicionamento para voltar. Recordes ficam somente no armazenamento do navegador.
+A seleção das pistas também funciona com as setas ou a roda do mouse sobre os cartões. Cada pista tem aproximadamente 2,2 km e 22 m de largura, com curvas, subidas e descidas. Guard rails com colisão começam até 65 m antes das curvas e seguem até 25 m depois. O contato do carro usa os mesmos triângulos da superfície visível da pista, inclusive nas rampas. As proteções reagem à batida e não corrigem a direção. Os testes de dirigibilidade completam os quatro percursos em 61–67 segundos. O tempo real depende da pilotagem. Sair da pista não aciona uma correção: use R ou o botão de reposicionamento para voltar. Recordes ficam somente no armazenamento do navegador.
 
 ## Visual
 
-Abertura animada com opção de pular, carro com materiais físicos, iluminação por ambiente, faróis, sombras dinâmicas, brilho neon no modo Alto, fumaça, marcas de pneus, água animada e volante 3D independente. A opção de movimento reduzido do sistema é respeitada na abertura e no menu. O áudio sintetizado só é ativado por escolha do jogador.
+Abertura animada com opção de pular, carro com materiais físicos, iluminação por ambiente, faróis, sombras dinâmicas, brilho neon no modo Alto, fumaça, marcas de pneus, água animada e volante 3D independente. O céu noturno tem 5.780 estrelas, cinco planetas e luas adicionais, e o planeta original do Blender ampliado na Órbita Rosa. A opção de movimento reduzido do sistema é respeitada na abertura e no menu. O áudio sintetizado só é ativado por escolha do jogador.
 
 Qualidade **Alto** usa pós-processamento e sombras de 2048 px. **Equilibrado** reduz a resolução e dispensa o pós-processamento. **Leve** desativa sombras. É necessário WebGL 2; o desempenho depende do aparelho e do navegador.
 
@@ -58,6 +58,9 @@ O build reúne Three.js e todos os modelos localmente, sem depender de CDN duran
 
 - `src/physics.js`: simulação do arcade, rotas, combo e estados de drift, independente do renderer.
 - `src/render.js`: cenas Three.js, materiais, luzes, efeitos e volante.
+- `src/road-surface.js`: geometria compartilhada entre o asfalto visível e o contato do carro.
+- `src/guardrails.js`: trechos protegidos e colisão física das defensas.
+- `src/celestial.js`: estrelas, planetas e anéis do céu.
 - `src/main.js`: telas, entrada, resultados e recordes locais.
 - `src/audio.js`: motor e pneus sintetizados.
 - `public/assets/`: modelos GLB, layouts, prévias e identidade Space Drift.

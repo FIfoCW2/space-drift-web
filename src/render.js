@@ -9,6 +9,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { asset } from './tracks.js';
 import { damp, angleDelta, steeringAngle } from './physics.js';
 import { buildRoad } from './road.js';
+import {createStarfield,createPlanetSky} from './celestial.js';
 
 const V = (x=0,y=0,z=0) => new THREE.Vector3(x,y,z);
 const COLORS = { neutral: 0x293648, green: 0x46f578, amber: 0xf5a028, red: 0xff4d62 };
@@ -77,11 +78,9 @@ export class World {
     // Shader directives need their own lines.
     this.skyMaterial.fragmentShader=this.skyMaterial.fragmentShader.replace(';#include',';\n#include');
     this.sky=new THREE.Mesh(new THREE.SphereGeometry(900,32,16),this.skyMaterial);this.sky.renderOrder=-100;this.scene.add(this.sky);
-    const coords=[],colors=[];let seed=391;const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
-    for(let i=0;i<1800;i++){const u=rand()*Math.PI*2,y=rand()*1.7-.35,r=Math.sqrt(1-Math.min(.98,y*y));coords.push(Math.cos(u)*r*650,y*650,Math.sin(u)*r*650);const c=new THREE.Color().setHSL(.53+rand()*.22,.25,.6+rand()*.4);colors.push(c.r,c.g,c.b);}
-    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(coords,3));g.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
-    this.stars=new THREE.Points(g,new THREE.PointsMaterial({size:1.6,vertexColors:true,transparent:true,opacity:.85,depthWrite:false,fog:false}));this.scene.add(this.stars);
+    this.stars=createStarfield();this.planets=createPlanetSky();this.scene.add(this.stars,this.planets);
   }
+
   makeParticles() {
     this.particles=Array.from({length:160},()=>({life:0,pos:V(),velocity:V(),max:1,size:1}));
     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(new Float32Array(480),3));g.setAttribute('alpha',new THREE.Float32BufferAttribute(new Float32Array(160),1));g.setAttribute('pointSize',new THREE.Float32BufferAttribute(new Float32Array(160),1));
@@ -94,7 +93,7 @@ export class World {
   }
   async setTrack(track,onProgress=()=>{}) {
     const token=++this.trackToken;onProgress('Montando '+track.name+'…');
-    const response=await fetch(asset(`tracks/${track.id}/layout.json`));if(!response.ok)throw new Error('Não foi possível carregar a pista.');
+    const response=await fetch(asset(`tracks/${track.id}/layout.json`),{cache:'no-cache'});if(!response.ok)throw new Error('Não foi possível carregar a pista.');
     const layout=await response.json();const keys=[...new Set(layout.instances.filter(i=>!['water_tile_40m','lava_tile_40m','smoke_cluster'].includes(i.asset)).map(i=>i.asset))];
     const loaded=new Map(await Promise.all(keys.map(async key=>[key,await model(asset(`tracks/${track.id}/meshes/${key}.glb`))])));
     if(token!==this.trackToken)return null;
@@ -113,7 +112,7 @@ export class World {
     if(this.trackGroup){this.scene.remove(this.trackGroup);this.trackGroup.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose();}});}
     if(layout.generated_web)group.add(buildRoad(layout,track));
     this.trackGroup=group;this.scene.add(group);this.track=track;this.layout=layout;
-    this.skyMaterial.uniforms.top.value.set(track.sky);this.skyMaterial.uniforms.bottom.value.set(track.fog);this.stars.visible=track.night;
+    this.skyMaterial.uniforms.top.value.set(track.sky);this.skyMaterial.uniforms.bottom.value.set(track.fog);this.stars.visible=track.night;this.planets.visible=track.night;
     this.scene.fog=new THREE.FogExp2(track.fog,track.night?.0022:.0038);
     this.hemi.color.set(track.night?0xa5baff:0xd2e8ff);this.hemi.groundColor.set(track.ground);this.hemi.intensity=track.ambient;
     this.sun.color.set(track.sun);this.sun.intensity=track.intensity;this.rim.intensity=track.night?1.3:.5;
@@ -172,7 +171,7 @@ export class World {
     else {const travel=race.speed>3&&race.forwardSpeed>0?Math.atan2(race.vx,race.vz):yaw;this.cameraYaw=(this.cameraYaw??yaw)+angleDelta(this.cameraYaw??yaw,travel)*(1-Math.exp(-dt*3));const back=this.cameraMode?5.2:10.8,h=this.cameraMode?2.8:5.4;cameraPos=position.clone().add(V(-Math.sin(this.cameraYaw)*back,h,-Math.cos(this.cameraYaw)*back));look=position.clone().add(V(Math.sin(this.cameraYaw)*3.5,1,Math.cos(this.cameraYaw)*3.5));this.camera.fov=58+race.speed*.16;}
     if(this.snapCamera){this.camera.position.copy(cameraPos);this.lookTarget.copy(look);this.snapCamera=false;}
     else {this.camera.position.lerp(cameraPos,1-Math.exp(-dt*(menu?3:7)));this.lookTarget.lerp(look,1-Math.exp(-dt*9));}
-    this.camera.lookAt(this.lookTarget);this.camera.updateProjectionMatrix();this.sky.position.copy(this.camera.position);this.stars.position.copy(this.camera.position);
+    this.camera.lookAt(this.lookTarget);this.camera.updateProjectionMatrix();this.sky.position.copy(this.camera.position);this.stars.position.copy(this.camera.position);this.planets.position.copy(this.camera.position);
     if(this.waterShader)this.waterShader.uniforms.uTime.value=this.time;
     this.updateParticles(dt,race,mode);
     if(this.wheelPivot){this.wheelPivot.rotation.z=-race.steer*Math.PI/2;

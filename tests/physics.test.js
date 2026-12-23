@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {Race,Route,clamp,angleDelta,steeringAngle} from '../src/physics.js';
 const ids=['orbita_rosa','serra_de_barro','costa_pastel','caldeira_neon'];
+const unguarded=id=>{const layout=load(id);layout.guardrails={enabled:false};return layout;};
 const load=id=>JSON.parse(readFileSync(new URL(`../public/assets/tracks/${id}/layout.json`,import.meta.url)));
 const straight=()=>({track_id:'test',closed_loop:false,road_width_m:1000,route:{length_m:3000,samples:[0,750,1500,2250,3000].map(s=>({s_m:s,position_m:[0,0,s],yaw_rad:0,curvature_inv_m:0}))},spawn:{road_s_m:8},finish:{s_m:2996}});
 const run=(r,n,input)=>{for(let i=0;i<n;i++)r.update(1/60,input);return r;};
@@ -14,7 +15,7 @@ test('no input means no movement; steering a stopped car never rotates its body'
  const r=new Race(load('orbita_rosa')),before=physical(r);run(r,600,{});assert.deepEqual(physical(r),before);run(r,300,{steer:1});assert.deepEqual(physical(r),before);
 });
 test('a curved route never steers or pulls an accelerating car back to its center',()=>{
- const r=new Race(load('orbita_rosa')),yaw=r.yaw;run(r,300,{gas:true});assert.equal(r.yaw,yaw);assert.equal(r.yawRate,0);assert.equal(r.spins,0);assert.ok(Math.abs(r.offset)>5);assert.ok(r.offroad);
+ const r=new Race(unguarded('orbita_rosa')),yaw=r.yaw;run(r,360,{gas:true});assert.equal(r.yaw,yaw);assert.equal(r.yawRate,0);assert.equal(r.spins,0);assert.ok(Math.abs(r.offset)>5);assert.ok(r.offroad);
 });
 test('clockwise/right input turns right from the driver view; left is symmetric',()=>{
  const right=run(new Race(straight()),180,{gas:true,steer:.5}),left=run(new Race(straight()),180,{gas:true,steer:-.5});
@@ -34,7 +35,7 @@ test('green scores a controlled slide, yellow is a wrong input, red reflects act
  const spin=slide();spin.yaw=1.6;spin.steer=0;spin.update(1/60,{});assert.equal(spin.state,'red');assert.equal(spin.spins,1);assert.equal(spin.yaw,1.6);
 });
 test('falling stops the car until explicit recovery, preserving the race clock',()=>{
- const r=new Race(load('orbita_rosa'));run(r,600,{gas:true});assert.ok(r.crashed);const before=physical(r),time=r.time;run(r,180,{gas:true,steer:1});assert.deepEqual(physical(r),before);assert.ok(r.time>time);const t=r.time;r.resetCar();assert.ok(!r.crashed);assert.equal(r.speed,0);assert.equal(r.time,t);assert.ok(r.route.nearest(r.x,r.z).distance<.01);
+ const r=new Race(unguarded('orbita_rosa'));run(r,600,{gas:true});assert.ok(r.crashed);const before=physical(r),time=r.time;run(r,180,{gas:true,steer:1});assert.deepEqual(physical(r),before);assert.ok(r.time>time);const t=r.time;r.resetCar();assert.ok(!r.crashed);assert.equal(r.speed,0);assert.equal(r.time,t);assert.ok(r.route.nearest(r.x,r.z).distance<.01);
 });
 test('finishing requires ordered checkpoints, and finished runs cannot change',()=>{
  const r=new Race(straight());r.z=2995.9;r.vz=18;r.speed=18;r.previousS=2995.9;r.update(1/60,{});assert.equal(r.finished,false);assert.equal(r.checkpoint,0);
