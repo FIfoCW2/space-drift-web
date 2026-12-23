@@ -24,10 +24,11 @@ export class Race {
     this.distance=0;this.score=0;this.combo=1;this.bestCombo=1;this.driftTime=0;this.time=0;this.finished=false;this.state='neutral';this.spins=0;this.spin=0;this.wasSpinning=false;
     this.checkpoint=0;this.gates=[this.route.length*.25,this.route.length*.5,this.route.length*.75,this.route.closed?this.start:layout.finish.s_m].map(s=>this.route.at(s));this.lastSafeS=this.start;this.resetCar(true);
   }
-  resetCar(initial=false){const p=this.route.at(initial?this.start:this.lastSafeS);this.x=p.x;this.y=p.y;this.z=p.z;this.yaw=p.yaw;this.vx=0;this.vz=0;this.verticalSpeed=0;this.yawRate=0;this.speed=0;this.forwardSpeed=0;this.steer=0;this.target=0;this.slip=0;this.grounded=true;this.crashed=false;this.offroad=false;this.spin=0;this.state='neutral';this.drifting=false;this.wasSpinning=false;this.offset=0;this.combo=1;this.driftTime=0;this.pose={...p};this.previousS=p.s;}
+  resetCar(initial=false){const p=this.route.at(initial?this.start:this.lastSafeS);this.x=p.x;this.y=p.y;this.z=p.z;this.yaw=p.yaw;this.vx=0;this.vz=0;this.verticalSpeed=0;this.yawRate=0;this.speed=0;this.forwardSpeed=0;this.steer=0;this.target=0;this.slip=0;this.grounded=true;this.crashed=false;this.offroad=false;this.spin=0;this.state='neutral';this.drifting=false;this.wasSpinning=false;this.reversing=false;this.offset=0;this.combo=1;this.driftTime=0;this.pose={...p};this.previousS=p.s;}
   update(dt,input){if(this.finished)return;dt=clamp(dt,0,1/30);this.time+=dt;if(this.crashed)return;
     const oldX=this.x,oldZ=this.z;this.steer=damp(this.steer,clamp(input.steer||0,-1,1),7,dt);
     let forwardX=Math.sin(this.yaw),forwardZ=Math.cos(this.yaw);const f=this.vx*forwardX+this.vz*forwardZ;
+    if(input.brake&&f<.5&&this.speed<2)this.reversing=true;else if(f>1)this.reversing=false;
     const desiredYaw=clamp(f*Math.tan(-this.steer*steeringAngle(this.speed))/2.65,-1.5,1.5);
     this.yawRate=damp(this.yawRate,this.grounded?desiredYaw:this.yawRate*.99,7,dt);this.yaw+=this.yawRate*dt;
     forwardX=Math.sin(this.yaw);forwardZ=Math.cos(this.yaw);const rightX=Math.cos(this.yaw),rightZ=-Math.sin(this.yaw);
@@ -53,7 +54,7 @@ export class Race {
     this.forwardSpeed=this.vx*forwardX+this.vz*forwardZ;
     this.slip=this.speed>1?angleDelta(Math.atan2(this.vx,this.vz),this.yaw):0;
     // An actual loss of heading triggers red; no timer or scripted rotation.
-    const spinning=this.speed>5&&Math.abs(this.slip)>1.25;
+    const spinning=!this.reversing&&this.speed>5&&Math.abs(this.slip)>1.25;
     this.spin=spinning?1:0;if(spinning&&!this.wasSpinning)this.spins++;this.wasSpinning=spinning;
     const advice=this.route.at(near.s+Math.max(6,this.speed*.35));
     this.target=damp(this.target,clamp(targetForCurvature(advice.curvature,this.speed)+this.slip*1.35,-.9,.9),5,dt);

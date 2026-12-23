@@ -25,7 +25,7 @@ test('guide color and target have no influence on vehicle movement',()=>{
  for(let i=0;i<300;i++){a.target=.9;b.target=-.9;a.state='green';b.state='red';const input={gas:true,steer:.2};a.update(1/60,input);b.update(1/60,input);assert.deepEqual(physical(a),physical(b));}
 });
 test('brake reduces speed, permits limited reverse, and coasting comes to rest',()=>{
- const r=run(new Race(straight()),120,{gas:true});const speed=r.speed;run(r,30,{brake:true});assert.ok(r.speed<speed);run(r,300,{brake:true});assert.ok(r.forwardSpeed<0&&r.speed<=9);run(r,1800,{});assert.equal(r.speed,0);
+ const r=run(new Race(straight()),120,{gas:true});const speed=r.speed;run(r,30,{brake:true});assert.ok(r.speed<speed);run(r,300,{brake:true});assert.ok(r.forwardSpeed<0&&r.speed<=9);assert.equal(r.spins,0);assert.notEqual(r.state,'red');run(r,1800,{});assert.equal(r.speed,0);
 });
 test('green scores a controlled slide, yellow is a wrong input, red reflects actual heading loss',()=>{
  const slide=()=>{const r=new Race(straight());r.yaw=.25;r.vz=18;r.speed=18;r.steer=.3;r.target=.3;return r;};
