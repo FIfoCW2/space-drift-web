@@ -57,7 +57,7 @@ window.addEventListener('keydown',event=>{
   if(!introDone&&(code==='Enter'||code==='Space'||code==='Escape')){endIntro();return;}
   if($('help-dialog').open)return;
   if(mode==='menu'&&!event.repeat){if(code==='ArrowRight'||code==='KeyD')chooseTrack(selected+1);if(code==='ArrowLeft'||code==='KeyA')chooseTrack(selected-1);if(code==='Enter')begin();return;}
-  if((code==='Escape'||code==='KeyP')&&!event.repeat){mode==='paused'?resume():pause();return;}
+  if((code==='Escape'||code==='KeyP')&&!event.repeat){event.preventDefault();mode==='paused'?resume():pause();return;}
   if(code==='KeyR'&&!event.repeat){recover();return;}
   if(code==='KeyC'&&!event.repeat&&world){world.cameraMode=1-world.cameraMode;}
   if(['KeyA','KeyD','ArrowLeft','ArrowRight'].includes(code))controlMode='keys';keys.add(code);
