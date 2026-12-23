@@ -4,7 +4,9 @@ Arcade de drift em Three.js, feito com o carro, o volante e os quatro kits de pi
 
 ## Jogar
 
-Selecione uma pista e clique em **Entrar na órbita**. A condução é livre: você controla aceleração, freio e direção. Não há piloto automático, atração para o centro da pista, correção de direção, aceleração automática ou rodada programada. A faixa verde é apenas uma referência visual para pontuar no drift. O círculo fica amarelo quando a direção está errada e vermelho apenas quando o carro roda.
+Selecione uma pista e clique em **Entrar na órbita**. Você corre com dois adversários, identificados pelas cores laranja e verde, com posição na corrida e marcadores no mapa. Os três carros têm movimento, rodas animadas e colisão entre si.
+
+A **ajuda leve**, ativada por padrão, aplica pequenas correções de direção e estabilidade. Ela não acelera nem freia por você, e a sua direção tem prioridade. Escolha **AJUDA → Desligada** para condução totalmente manual. A faixa verde é uma referência de contraesterço; amarelo indica direção errada e vermelho uma rodada real.
 
 - **W / seta para cima:** acelerar.
 - **S / seta para baixo:** frear e dar ré.
@@ -14,7 +16,7 @@ Selecione uma pista e clique em **Entrar na órbita**. A condução é livre: vo
 - **P / Esc:** pausar. **R:** recolocar manualmente o carro na pista. **C:** alternar câmera.
 - **Celular:** arrastar o volante e segurar os pedais.
 
-A seleção das pistas também funciona com as setas ou a roda do mouse sobre os cartões. Cada pista tem aproximadamente 2,2 km e 22 m de largura, com curvas, subidas e descidas. Guard rails com colisão começam até 65 m antes das curvas e seguem até 25 m depois. O contato do carro usa os mesmos triângulos da superfície visível da pista, inclusive nas rampas. As proteções reagem à batida e não corrigem a direção. Os testes de dirigibilidade completam os quatro percursos em 61–67 segundos. O tempo real depende da pilotagem. Sair da pista não aciona uma correção: use R ou o botão de reposicionamento para voltar. Recordes ficam somente no armazenamento do navegador.
+A seleção das pistas também funciona com as setas ou a roda do mouse sobre os cartões. Cada pista tem aproximadamente 2,2 km e 66 m de largura, com curvas, subidas e descidas. Guard rails com colisão começam até 65 m antes das curvas e seguem até 25 m depois. O contato do carro usa os mesmos triângulos da superfície visível da pista, inclusive nas rampas. As proteções reagem fisicamente à batida. A largura foi triplicada de 22 para 66 metros nas quatro pistas. Os testes de dirigibilidade completam os quatro percursos em 61–67 segundos. O tempo real depende da pilotagem. Sair da pista não aciona uma correção: use R ou o botão de reposicionamento para voltar. Recordes ficam somente no armazenamento do navegador.
 
 ## Visual
 
@@ -46,7 +48,7 @@ npm run dev -- --port 5174
 npm run test:browser
 ```
 
-`TEST_URL` permite testar outra URL. `PLAYWRIGHT_CHROMIUM_EXECUTABLE` é opcional para uma instalação própria do Chromium/Chrome. Os testes de lógica cobrem continuidade das rotas, ausência de assistência, sentido da direção, frenagem e ré, drift, queda com recuperação manual e checkpoints. Um controlador exclusivo dos testes valida a dirigibilidade e duração dos percursos; ele não é incluído no jogo. Os testes de navegador cobrem a corrida, pausa, reinício, troca de pistas e tela móvel.
+`TEST_URL` permite testar outra URL. `PLAYWRIGHT_CHROMIUM_EXECUTABLE` é opcional para uma instalação própria do Chromium/Chrome. Os testes de lógica cobrem continuidade das rotas, modo manual, limites da assistência leve, três carros durante corridas completas, colisões entre carros, sentido da direção, frenagem e ré, drift, queda com recuperação manual e checkpoints. Um controlador exclusivo dos testes valida a dirigibilidade e duração dos percursos; ele não é incluído no jogo. Os testes de navegador cobrem a corrida, pausa, reinício, troca de pistas e tela móvel.
 
 ## GitHub Pages
 
@@ -61,6 +63,7 @@ O build reúne Three.js e todos os modelos localmente, sem depender de CDN duran
 - `src/road-surface.js`: geometria compartilhada entre o asfalto visível e o contato do carro.
 - `src/guardrails.js`: trechos protegidos e colisão física das defensas.
 - `src/celestial.js`: estrelas, planetas e anéis do céu.
+- `src/rivals.js`: dois adversários, linhas de corrida, posição e colisões entre carros.
 - `src/main.js`: telas, entrada, resultados e recordes locais.
 - `src/audio.js`: motor e pneus sintetizados.
 - `public/assets/`: modelos GLB, layouts, prévias e identidade Space Drift.

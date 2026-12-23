@@ -57,7 +57,7 @@ export class World {
         if(/Glass/.test(m.name)){n.roughness=.08;n.metalness=.75;}
         if(/Headlight/.test(m.name)){n.emissive.set(0xffe9ba);n.emissiveIntensity=3;}
         if(/Taillight/.test(m.name)){n.emissive.set(0xff1742);n.emissiveIntensity=2.5;this.tailMat=n;}
-        materialCache.set(m.name,n);return n;});o.material=Array.isArray(o.material)?mapped:mapped[0];
+        n.name=m.name;materialCache.set(m.name,n);return n;});o.material=Array.isArray(o.material)?mapped:mapped[0];
     });
     this.wheelNodes=['Wheel_FL','Wheel_FR','Wheel_RL','Wheel_RR'].map(n=>car.getObjectByName(n));
     this.steerNodes=['Steer_FL','Steer_FR'].map(n=>car.getObjectByName(n));this.body=car.getObjectByName('Body');
@@ -71,7 +71,29 @@ export class World {
       if(o.name==='DriftStatus_Light'){o.material=o.material.clone();this.pilot=o;}
       if(/SW_/.test(o.name)){const mats=Array.isArray(o.material)?o.material:[o.material];for(const m of mats){m.roughness=.4;m.metalness=.12;}}
     });
-    this.ready=true;
+    this.makeRivals(car);this.ready=true;
+  }
+  makeRivals(source){
+    this.rivalModels=[
+      {paint:0xff8543,accent:0x532a82,roof:0x202940,rim:0xffdf78},
+      {paint:0xaff044,accent:0x136c97,roof:0x196b80,rim:0xcaf6ff}
+    ].map((palette,i)=>{
+      const root=new THREE.Group();root.name=`Rival_Car_${i+1}`;root.rotation.order='YXZ';root.visible=false;const car=source.clone(true),materials=new Map();
+      car.traverse(o=>{if(!o.isMesh)return;const copy=m=>{if(materials.has(m.uuid))return materials.get(m.uuid);const n=m.clone();if(/Cyan/.test(n.name))n.color.set(palette.paint);if(/Magenta/.test(n.name))n.color.set(palette.accent);if(/Purple/.test(n.name))n.color.set(palette.roof);if(/Yellow|Lime/.test(n.name))n.color.set(palette.rim);materials.set(m.uuid,n);return n;};o.material=Array.isArray(o.material)?o.material.map(copy):copy(o.material);});
+      root.add(car);this.scene.add(root);
+      return {root,snap:true,wheels:['Wheel_FL','Wheel_FR','Wheel_RL','Wheel_RR'].map(n=>car.getObjectByName(n)),steering:['Steer_FL','Steer_FR'].map(n=>car.getObjectByName(n)),body:car.getObjectByName('Body')};
+    });
+  }
+  updateRivals(dt,rivals,mode){
+    for(let i=0;i<this.rivalModels.length;i++){
+      const visual=this.rivalModels[i],car=rivals[i];visual.root.visible=!!car&&mode!=='menu';if(!visual.root.visible)continue;
+      const p=car.pose,target=V(p.x,p.y+.025,p.z);
+      if(visual.snap){visual.root.position.copy(target);visual.root.rotation.set(-(p.pitch||0),p.yaw,0,'YXZ');visual.snap=false;}
+      else {visual.root.position.lerp(target,1-Math.exp(-dt*24));visual.root.rotation.y+=angleDelta(visual.root.rotation.y,p.yaw)*(1-Math.exp(-dt*24));visual.root.rotation.x=damp(visual.root.rotation.x,-(p.pitch||0),10,dt);}
+      for(const wheel of visual.wheels)if(wheel)wheel.rotation.x+=car.forwardSpeed*dt/.37;
+      for(const steer of visual.steering)if(steer)steer.rotation.y=-car.steer*steeringAngle(car.speed);
+      if(visual.body)visual.body.rotation.z=damp(visual.body.rotation.z,-car.steer*Math.min(car.speed/100,.10),6,dt);
+    }
   }
   makeSky() {
     this.skyMaterial=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,uniforms:{top:{value:new THREE.Color(0x05081e)},bottom:{value:new THREE.Color(0x271244)}},vertexShader:'varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'uniform vec3 top;uniform vec3 bottom;varying vec3 vP;void main(){float h=normalize(vP).y;gl_FragColor=vec4(mix(bottom,top,smoothstep(-.2,.75,h)),1.);#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}'});
@@ -151,8 +173,8 @@ export class World {
     this.renderer.setPixelRatio(cap);this.renderer.setSize(this.width,this.height,false);this.camera.aspect=this.width/this.height;this.camera.updateProjectionMatrix();
     this.composer.setPixelRatio(cap);this.composer.setSize(this.width,this.height);this.smoke.material.uniforms.pixelRatio.value=cap;
   }
-  resetEffects() { for(const p of this.particles)p.life=0;this.markDummy.scale.setScalar(0);this.markDummy.updateMatrix();for(let i=0;i<360;i++)this.marks.setMatrixAt(i,this.markDummy.matrix);this.marks.instanceMatrix.needsUpdate=true;this.snapCamera=true; }
-  update(dt,race,mode,input={}) {
+  resetEffects() { for(const visual of this.rivalModels||[])visual.snap=true;for(const p of this.particles)p.life=0;this.markDummy.scale.setScalar(0);this.markDummy.updateMatrix();for(let i=0;i<360;i++)this.marks.setMatrixAt(i,this.markDummy.matrix);this.marks.instanceMatrix.needsUpdate=true;this.snapCamera=true; }
+  update(dt,race,mode,input={},rivals=[]) {
     this.time+=dt; if(!race||!this.ready)return;
     const p=race.pose,yaw=p.yaw,menu=mode==='menu'||mode==='results';
     const actual=V(p.x,p.y+.025,p.z);
@@ -173,7 +195,7 @@ export class World {
     else {this.camera.position.lerp(cameraPos,1-Math.exp(-dt*(menu?3:7)));this.lookTarget.lerp(look,1-Math.exp(-dt*9));}
     this.camera.lookAt(this.lookTarget);this.camera.updateProjectionMatrix();this.sky.position.copy(this.camera.position);this.stars.position.copy(this.camera.position);this.planets.position.copy(this.camera.position);
     if(this.waterShader)this.waterShader.uniforms.uTime.value=this.time;
-    this.updateParticles(dt,race,mode);
+    this.updateParticles(dt,race,mode);this.updateRivals(dt,rivals,mode);
     if(this.wheelPivot){this.wheelPivot.rotation.z=-race.steer*Math.PI/2;
       for(const led of this.guideLEDs){const angle=Number(led.name.slice(-2))*10;const delta=Math.atan2(Math.sin((angle-race.target*90)*Math.PI/180),Math.cos((angle-race.target*90)*Math.PI/180));const lit=Math.abs(delta)<=20*Math.PI/180&&mode!=='menu';led.material.color.set(lit?0x46f578:0x1e2a40);led.material.emissive.set(lit?0x46f578:0x000000);led.material.emissiveIntensity=lit?.8:0;}
       if(this.pilot){this.pilot.material.color.set(COLORS[race.state]);this.pilot.material.emissive.set(COLORS[race.state]);this.pilot.material.emissiveIntensity=race.state==='neutral'?0:1;}

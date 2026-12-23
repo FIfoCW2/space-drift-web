@@ -1,13 +1,13 @@
 // Shared by the visible road and its collision surface. Coordinates are meters.
 export const roadPoint = (p,offset,down=0) => [p.position_m[0]+Math.cos(p.yaw_rad)*offset,p.position_m[1]+down,p.position_m[2]-Math.sin(p.yaw_rad)*offset];
 export function surfaceRibbons(layout) {
-  const half=layout.road_width_m/2;
+  const half=layout.road_width_m/2,shoulder=half+23;
   const ribbons=[{left:-half,right:half,leftY:0,rightY:0,kind:'road'},
     {left:-half-.3,right:-half,leftY:.025,rightY:.025,kind:'edge'},
     {left:half,right:half+.3,leftY:.025,rightY:.025,kind:'edge'}];
   if(layout.track_id==='serra_de_barro')ribbons.push(
-    {left:-34,right:-half-.3,leftY:-22,rightY:-.6,kind:'shoulder'},
-    {left:half+.3,right:34,leftY:-.6,rightY:-22,kind:'shoulder'});
+    {left:-shoulder,right:-half-.3,leftY:-22,rightY:-.6,kind:'shoulder'},
+    {left:half+.3,right:shoulder,leftY:-.6,rightY:-22,kind:'shoulder'});
   return ribbons;
 }
 export function surfaceTriangles(layout) {

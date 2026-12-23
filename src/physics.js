@@ -19,16 +19,23 @@ export class Route {
   }
 }
 
-// Free driving: only tire forces and physical collisions affect movement.
-// Road geometry supports the wheels vertically; route guidance never steers the car.
+// Tire forces and solid collisions move the car. Optional light assistance adds
+// bounded steering input; road support only affects vertical contact.
 export class Race {
-  constructor(layout){this.layout=layout;this.route=new Route(layout);this.surface=new RoadSurface(layout);this.guardrails=new Guardrails(layout);this.start=layout.spawn.road_s_m;this.laps=1;this.total=this.route.closed?this.route.length:layout.finish.s_m-this.start;
+  constructor(layout,{assistance='off',environment=null}={}){this.layout=layout;this.assistance=assistance;this.route=environment?.route||new Route(layout);this.surface=environment?.surface||new RoadSurface(layout);this.guardrails=environment?.guardrails||new Guardrails(layout);this.start=layout.spawn.road_s_m;this.laps=1;this.total=this.route.closed?this.route.length:layout.finish.s_m-this.start;
     this.distance=0;this.score=0;this.combo=1;this.bestCombo=1;this.driftTime=0;this.time=0;this.finished=false;this.state='neutral';this.spins=0;this.spin=0;this.wasSpinning=false;
     this.checkpoint=0;this.gates=[this.route.length*.25,this.route.length*.5,this.route.length*.75,this.route.closed?this.start:layout.finish.s_m].map(s=>this.route.at(s));this.lastSafeS=this.start;this.resetCar(true);
   }
-  resetCar(initial=false){const p=this.route.at(initial?this.start:this.lastSafeS);p.y=this.surface.sample(p.x,p.z,p.y)?.y??p.y;this.x=p.x;this.y=p.y;this.z=p.z;this.yaw=p.yaw;this.vx=0;this.vz=0;this.verticalSpeed=0;this.yawRate=0;this.speed=0;this.forwardSpeed=0;this.steer=0;this.target=0;this.slip=0;this.grounded=true;this.crashed=false;this.offroad=false;this.spin=0;this.state='neutral';this.drifting=false;this.wasSpinning=false;this.reversing=false;this.offset=0;this.combo=1;this.driftTime=0;this.pose={...p};this.previousS=p.s;}
+  resetCar(initial=false){const p=this.route.at(initial?this.start:this.lastSafeS);p.y=this.surface.sample(p.x,p.z,p.y)?.y??p.y;this.x=p.x;this.y=p.y;this.z=p.z;this.yaw=p.yaw;this.vx=0;this.vz=0;this.verticalSpeed=0;this.yawRate=0;this.speed=0;this.forwardSpeed=0;this.steer=0;this.assistSteer=0;this.target=0;this.slip=0;this.grounded=true;this.crashed=false;this.offroad=false;this.spin=0;this.state='neutral';this.drifting=false;this.wasSpinning=false;this.reversing=false;this.offset=0;this.combo=1;this.driftTime=0;this.pose={...p};this.previousS=p.s;}
   update(dt,input){if(this.finished)return;dt=clamp(dt,0,1/30);this.time+=dt;if(this.crashed)return;
-    const oldX=this.x,oldZ=this.z,oldY=this.y;const previousGround=this.surface.sample(oldX,oldZ,oldY);this.steer=damp(this.steer,clamp(input.steer||0,-1,1),7,dt);
+    const oldX=this.x,oldZ=this.z,oldY=this.y;const previousGround=this.surface.sample(oldX,oldZ,oldY);const driver=clamp(input.steer||0,-1,1);
+    this.assistSteer=0;
+    if(this.assistance==='light'&&this.grounded&&!this.offroad&&!this.reversing&&this.speed>4){
+      const advice=this.route.at(this.previousS+6+this.speed*.35);
+      const correction=targetForCurvature(advice.curvature,this.speed)*.22-angleDelta(this.yaw,advice.yaw)*.18+this.slip*.65+this.offset*.002;
+      this.assistSteer=clamp(correction,-.14,.14)*(1-Math.abs(driver)*.65)*(input.handbrake?.15:1);
+    }
+    this.steer=damp(this.steer,clamp(driver+this.assistSteer,-1,1),7,dt);
     let forwardX=Math.sin(this.yaw),forwardZ=Math.cos(this.yaw);const f=this.vx*forwardX+this.vz*forwardZ;
     if(input.brake&&f<.5&&this.speed<2)this.reversing=true;else if(f>1)this.reversing=false;
     const desiredYaw=clamp(f*Math.tan(-this.steer*steeringAngle(this.speed))/2.65,-1.5,1.5);

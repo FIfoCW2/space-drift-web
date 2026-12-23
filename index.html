@@ -39,17 +39,17 @@
       <div class="selected-meta"><span id="track-distance"></span><span id="track-best">SEU RECORDE · —</span></div>
       <div class="settings-row">
         <label for="quality">VISUAL <select id="quality"><option value="high">Alto</option><option value="medium">Equilibrado</option><option value="low">Leve</option></select></label>
-        <span class="manual-label">DIREÇÃO LIVRE</span>
+        <label for="assistance">AJUDA <select id="assistance"><option value="light">Leve</option><option value="off">Desligada</option></select></label>
       </div>
       <button id="start-button" class="primary" disabled>CARREGANDO…</button>
       <p class="menu-hint">Selecione uma pista ou use a roda do mouse.</p>
     </section>
-    <footer class="menu-footer"><span>FEITO PARA FAZER DE LADO.</span><span>3D · QUATRO PISTAS · UMA ÓRBITA</span></footer>
+    <footer class="menu-footer"><span>FEITO PARA FAZER DE LADO.</span><span>3 CARROS · QUATRO PISTAS · UMA ÓRBITA</span></footer>
   </main>
 
   <section id="hud" hidden aria-label="Informações da corrida">
     <div class="race-top">
-      <div class="race-info"><span class="eyebrow" id="race-track"></span><strong id="lap-label">VOLTA 1 / 1</strong><span id="timer">00:00.0</span></div>
+      <div class="race-info"><span class="eyebrow" id="race-track"></span><strong id="lap-label">VOLTA 1 / 1</strong><span id="position-label" class="race-position">3º / 3 CARROS</span><span id="timer">00:00.0</span></div>
       <div class="score-block"><span class="eyebrow">PONTOS DE DRIFT</span><strong id="score">0</strong><span id="combo">ENCONTRE O VERDE</span></div>
       <button id="pause-button" class="icon-button" aria-label="Pausar corrida">Ⅱ</button>
     </div>
@@ -68,7 +68,7 @@
   <dialog id="help-dialog">
     <button class="dialog-close" data-close="help-dialog" aria-label="Fechar instruções">×</button>
     <p class="eyebrow">UM GIRO MUDA TUDO</p><h2>Domine o contraesterço.</h2>
-    <p>Você controla tudo: aceleração, freio e direção. A pista não puxa o carro. O verde é apenas uma referência para o contraesterço.</p>
+    <p>Dispute com dois adversários. A ajuda leve dá pequenas correções de direção e estabilidade; você controla o volante, a aceleração e o freio. Para dirigir sem assistência, escolha AJUDA → Desligada antes da largada.</p>
     <div class="instruction"><kbd>W / ↑</kbd><span>Acelere. Use <b>S / ↓</b> para frear e dar ré.</span></div>
     <div class="instruction"><kbd>A / D</kbd><span>Gire o volante. As setas também funcionam.</span></div>
     <div class="instruction"><kbd>ESPAÇO</kbd><span>Freio de mão para soltar a traseira na curva.</span></div>
@@ -78,7 +78,7 @@
     <button class="primary" data-close="help-dialog">ENTENDI. VAMOS DE LADO.</button>
   </dialog>
   <dialog id="pause-dialog"><p class="eyebrow">RESPIRA. A CURVA ESPERA.</p><h2>Corrida pausada.</h2><button id="resume-button" class="primary">CONTINUAR</button><button id="restart-button" class="secondary">RECOMEÇAR</button><button id="menu-button" class="secondary">ESCOLHER OUTRA PISTA</button></dialog>
-  <dialog id="results-dialog"><p class="eyebrow" id="result-eyebrow">LINHA COMPLETA</p><h2 id="result-title">Belo drift.</h2><strong id="result-score" class="result-score">0</strong><p class="eyebrow">PONTOS DE DRIFT</p><div class="result-details"><span id="result-time"></span><span id="result-combo"></span></div><button id="again-button" class="primary">MAIS UMA CORRIDA</button><button id="results-menu-button" class="secondary">ESCOLHER OUTRA PISTA</button></dialog>
+  <dialog id="results-dialog"><p class="eyebrow" id="result-eyebrow">LINHA COMPLETA</p><h2 id="result-title">Belo drift.</h2><strong id="result-score" class="result-score">0</strong><p class="eyebrow">PONTOS DE DRIFT</p><div class="result-details"><span id="result-position"></span><span id="result-time"></span><span id="result-combo"></span></div><button id="again-button" class="primary">MAIS UMA CORRIDA</button><button id="results-menu-button" class="secondary">ESCOLHER OUTRA PISTA</button></dialog>
   <div id="error-screen" hidden role="alert"><h2>Não foi possível abrir a pista.</h2><p id="error-message"></p><button id="retry-button" class="primary">TENTAR NOVAMENTE</button></div>
   <script type="module" src="/src/main.js"></script>
 </body>

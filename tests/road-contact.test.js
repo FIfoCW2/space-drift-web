@@ -42,10 +42,10 @@ test('physical rails contain impacts on both sides and do not steer the car',()=
  }
 });
 test('rails start before the curves and use the widened road edges',()=>{
- for(const id of ids){const layout=load(id);assert.equal(layout.road_width_m,22);const rails=guardrailSegments(layout);
+ for(const id of ids){const layout=load(id);assert.equal(layout.road_width_m,66);const rails=guardrailSegments(layout);
   const roadSamples=layout.route.samples;for(let i=35;i<roadSamples.length-40;i+=40){const p=roadSamples[i];if(Math.abs(p.curvature_inv_m)<layout.guardrails.curvature_threshold)continue;
    assert.ok(rails.some(r=>r.side===1&&r.s<=p.s_m-25&&r.s>=p.s_m-55),`${id} missing approach rail`);
   }
-  for(const rail of rails){const nearest=roadSamples.reduce((best,p)=>Math.abs(p.s_m-rail.s)<Math.abs(best.s_m-rail.s)?p:best,roadSamples[0]);const expected=roadPoint(nearest,rail.side*11.04);assert.ok(Math.hypot(expected[0]-rail.a[0],expected[2]-rail.a[2])<1e-6);}
+  for(const rail of rails){const nearest=roadSamples.reduce((best,p)=>Math.abs(p.s_m-rail.s)<Math.abs(best.s_m-rail.s)?p:best,roadSamples[0]);const expected=roadPoint(nearest,rail.side*(layout.road_width_m/2+.04));assert.ok(Math.hypot(expected[0]-rail.a[0],expected[2]-rail.a[2])<1e-6);}
  }
 });

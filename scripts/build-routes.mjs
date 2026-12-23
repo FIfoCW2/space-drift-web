@@ -6,7 +6,7 @@ const defs={
  costa_pastel:{closed:true,color:'#78e2ce',points:[[0,9,0],[20,15,100],[105,25,140],[200,8,85],[260,7,-25],[195,17,-105],[85,30,-70],[45,18,-160],[-65,10,-180],[-130,6,-75],[-90,16,10]],props:['coral_island','palm_tree','buoy'],landmark:'coral_rock_arch'},
  caldeira_neon:{closed:true,color:'#ff8159',points:[[0,16,0],[0,30,110],[90,45,170],[180,22,100],[165,10,0],[230,20,-90],[180,42,-210],[70,48,-230],[90,23,-115],[-25,12,-105],[-90,32,-200],[-170,50,-160],[-180,26,-40],[-85,16,30]],props:['basalt_spire','crystal_cluster','volcanic_rock'],landmark:'volcano'}
 };
-const ROAD_WIDTH=22;
+const ROAD_WIDTH=66;
 const angle=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
 class SmoothRoute extends Curve {
  constructor(points,closed){super();this.points=closed?points:[points[0],points[0],...points,points.at(-1),points.at(-1)];this.closed=closed;}
