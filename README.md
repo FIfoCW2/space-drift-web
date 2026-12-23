@@ -1,0 +1,65 @@
+# Space Drift
+
+Arcade de drift em Three.js, feito com o carro, o volante e os quatro kits de pistas originais do Blender. Publicação estática no GitHub Pages, sem servidor ou conta obrigatória para jogar.
+
+## Jogar
+
+Selecione uma pista e clique em **Entrar na órbita**. A condução é livre: você controla aceleração, freio e direção. Não há piloto automático, atração para o centro da pista, correção de direção, aceleração automática ou rodada programada. A faixa verde é apenas uma referência visual para pontuar no drift. O círculo fica amarelo quando a direção está errada e vermelho apenas quando o carro roda.
+
+- **W / seta para cima:** acelerar.
+- **S / seta para baixo:** frear e dar ré.
+- **A e D / setas laterais:** virar / contraesterçar.
+- **Espaço:** freio de mão.
+- **Mouse/toque:** arrastar o volante; a roda do mouse também ajusta a direção.
+- **P / Esc:** pausar. **R:** recolocar manualmente o carro na pista. **C:** alternar câmera.
+- **Celular:** arrastar o volante e segurar os pedais.
+
+A seleção das pistas também funciona com as setas ou a roda do mouse sobre os cartões. Cada pista tem aproximadamente 2,2 km, com novas curvas, subidas e descidas. Os testes de dirigibilidade completam os quatro percursos em 61–67 segundos. O tempo real depende da pilotagem. Sair da pista não aciona uma correção: use R ou o botão de reposicionamento para voltar. Recordes ficam somente no armazenamento do navegador.
+
+## Visual
+
+Abertura animada com opção de pular, carro com materiais físicos, iluminação por ambiente, faróis, sombras dinâmicas, brilho neon no modo Alto, fumaça, marcas de pneus, água animada e volante 3D independente. A opção de movimento reduzido do sistema é respeitada na abertura e no menu. O áudio sintetizado só é ativado por escolha do jogador.
+
+Qualidade **Alto** usa pós-processamento e sombras de 2048 px. **Equilibrado** reduz a resolução e dispensa o pós-processamento. **Leve** desativa sombras. É necessário WebGL 2; o desempenho depende do aparelho e do navegador.
+
+## Rodar localmente
+
+Requer Node.js 20.19+ ou 22.12+.
+
+```sh
+npm ci
+npm run dev
+```
+
+```sh
+npm test
+npm run build
+npm run preview
+```
+
+Para os testes de navegador:
+
+```sh
+npx playwright install chromium
+npm run dev -- --port 5174
+# Em outro terminal:
+npm run test:browser
+```
+
+`TEST_URL` permite testar outra URL. `PLAYWRIGHT_CHROMIUM_EXECUTABLE` é opcional para uma instalação própria do Chromium/Chrome. Os testes de lógica cobrem continuidade das rotas, ausência de assistência, sentido da direção, frenagem e ré, drift, queda com recuperação manual e checkpoints. Um controlador exclusivo dos testes valida a dirigibilidade e duração dos percursos; ele não é incluído no jogo. Os testes de navegador cobrem a corrida, pausa, reinício, troca de pistas e tela móvel.
+
+## GitHub Pages
+
+Em **Settings → Pages → Build and deployment**, selecione **GitHub Actions**. O workflow `.github/workflows/pages.yml` testa e compila o projeto e publica `dist/` a cada push em `main`. Os caminhos relativos funcionam tanto no domínio raiz quanto em `/space-drift-web/`.
+
+O build reúne Three.js e todos os modelos localmente, sem depender de CDN durante o jogo. Não inclua `node_modules`, arquivos `.blend` ou credenciais no site.
+
+## Estrutura
+
+- `src/physics.js`: simulação do arcade, rotas, combo e estados de drift, independente do renderer.
+- `src/render.js`: cenas Three.js, materiais, luzes, efeitos e volante.
+- `src/main.js`: telas, entrada, resultados e recordes locais.
+- `src/audio.js`: motor e pneus sintetizados.
+- `public/assets/`: modelos GLB, layouts, prévias e identidade Space Drift.
+
+Os modelos são criações do projeto. O logo Space Drift foi criado com o gerador de imagens. Three.js, Vite e Playwright mantêm suas licenças próprias. Esta versão não altera o firmware do ES3.

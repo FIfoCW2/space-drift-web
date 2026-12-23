@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#090d19" />
+  <meta name="description" content="Space Drift: um arcade de drift em quatro mundos. Acerte o contraesterço, faça combos e encontre sua linha perfeita." />
+  <title>Space Drift — encontre sua linha</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23090d19'/%3E%3Ccircle cx='32' cy='32' r='21' fill='none' stroke='%2300e0dc' stroke-width='9'/%3E%3Cpath d='M32 9v13' stroke='%23efff54' stroke-width='7'/%3E%3C/svg%3E" />
+</head>
+<body>
+  <section id="intro-sequence" aria-label="Abertura Space Drift">
+    <div class="warp-field" aria-hidden="true"></div><div class="intro-orbit orbit-one" aria-hidden="true"></div><div class="intro-orbit orbit-two" aria-hidden="true"></div>
+    <div class="intro-logo-wrap"><img src="./assets/logo.png" alt="Space Drift" /><div class="logo-shine" aria-hidden="true"></div></div>
+    <p class="intro-tagline">A GRAVIDADE É SÓ UM DETALHE.</p><button id="skip-intro" class="icon-button">PULAR ABERTURA</button>
+  </section>
+  <canvas id="world" aria-label="Pista e carro em 3D"></canvas>
+  <div id="vignette" aria-hidden="true"></div>
+  <header id="topbar">
+    <a class="wordmark" href="./" aria-label="Space Drift, início">SPACE<span>DRIFT</span></a>
+    <div class="toolbar">
+      <button id="help-button" class="icon-button" aria-label="Como jogar">?</button>
+      <button id="sound-button" class="icon-button" aria-label="Ativar som" aria-pressed="false">SOM OFF</button>
+      <button id="fullscreen-button" class="icon-button" aria-label="Tela cheia">⛶</button>
+    </div>
+  </header>
+
+  <main id="menu" class="screen">
+    <section class="intro">
+      <p class="eyebrow"><span class="tiny-knob"></span> ARCADE DE DRIFT</p>
+      <img class="hero-logo" src="./assets/logo.png" alt="Space Drift" />
+      <h1>Encontre sua<br /><em>linha perfeita.</em></h1>
+      <p class="intro-text">Quatro mundos. Curvas sem fim.<br />Gire, contraesterce e transforme cada curva em pontos.</p>
+      <div class="menu-controls"><kbd>A</kbd><kbd>D</kbd><span>GIRE</span><kbd>W</kbd><span>ACELERE</span></div>
+    </section>
+    <section class="track-panel" aria-label="Escolha da pista">
+      <div class="panel-heading"><p class="eyebrow">ESCOLHA SEU MUNDO</p><span id="track-count">01 / 04</span></div>
+      <div id="track-options" role="group" aria-label="Pistas"></div>
+      <div class="selected-meta"><span id="track-distance"></span><span id="track-best">SEU RECORDE · —</span></div>
+      <div class="settings-row">
+        <label for="quality">VISUAL <select id="quality"><option value="high">Alto</option><option value="medium">Equilibrado</option><option value="low">Leve</option></select></label>
+        <span class="manual-label">DIREÇÃO LIVRE</span>
+      </div>
+      <button id="start-button" class="primary" disabled>CARREGANDO…</button>
+      <p class="menu-hint">Selecione uma pista ou use a roda do mouse.</p>
+    </section>
+    <footer class="menu-footer"><span>FEITO PARA FAZER DE LADO.</span><span>3D · QUATRO PISTAS · UMA ÓRBITA</span></footer>
+  </main>
+
+  <section id="hud" hidden aria-label="Informações da corrida">
+    <div class="race-top">
+      <div class="race-info"><span class="eyebrow" id="race-track"></span><strong id="lap-label">VOLTA 1 / 1</strong><span id="timer">00:00.0</span></div>
+      <div class="score-block"><span class="eyebrow">PONTOS DE DRIFT</span><strong id="score">0</strong><span id="combo">ENCONTRE O VERDE</span></div>
+      <button id="pause-button" class="icon-button" aria-label="Pausar corrida">Ⅱ</button>
+    </div>
+    <button id="reset-car-button" class="icon-button">REPOSICIONAR · R</button>
+    <div id="toast" role="status" aria-live="polite"></div>
+    <div class="race-bottom">
+      <div class="minimap-wrap"><canvas id="minimap" width="320" height="240" aria-label="Mapa da pista"></canvas><span id="progress-label">0% DO PERCURSO</span></div>
+      <div id="knob-control" aria-label="Arraste para girar o volante" role="slider" tabindex="0" aria-valuemin="-90" aria-valuemax="90" aria-valuenow="0"><div id="wheel-caption">SIGA O VERDE</div><div class="wheel-hint">ARRASTE PARA GIRAR</div></div>
+      <div class="speed-block"><strong id="speed">0</strong><span>KM/H</span><div class="speed-bar"><i id="speed-fill"></i></div><span class="keyboard-hint">W ACELERA · S FREIA · ESPAÇO FREIO DE MÃO</span></div>
+    </div>
+    <div class="touch-pedals"><button id="brake-pedal" aria-label="Frear">FREIO</button><button id="gas-pedal" aria-label="Acelerar">ACELERAR</button></div>
+  </section>
+  <div id="countdown" hidden aria-live="assertive">3</div>
+  <div id="loading" class="loading"><span class="loader-knob"></span><span id="loading-text">Preparando seu carro…</span></div>
+
+  <dialog id="help-dialog">
+    <button class="dialog-close" data-close="help-dialog" aria-label="Fechar instruções">×</button>
+    <p class="eyebrow">UM GIRO MUDA TUDO</p><h2>Domine o contraesterço.</h2>
+    <p>Você controla tudo: aceleração, freio e direção. A pista não puxa o carro. O verde é apenas uma referência para o contraesterço.</p>
+    <div class="instruction"><kbd>W / ↑</kbd><span>Acelere. Use <b>S / ↓</b> para frear e dar ré.</span></div>
+    <div class="instruction"><kbd>A / D</kbd><span>Gire o volante. As setas também funcionam.</span></div>
+    <div class="instruction"><kbd>ESPAÇO</kbd><span>Freio de mão para soltar a traseira na curva.</span></div>
+    <div class="instruction"><kbd>ESC / P</kbd><span>Pause. <b>R</b> recoloca o carro na pista e <b>C</b> troca a câmera.</span></div>
+    <div class="color-guide"><span><i class="green"></i>Siga o verde</span><span><i class="amber"></i>Direção errada</span><span><i class="red"></i>O carro rodou</span></div>
+    <p class="small">No celular, arraste o volante e segure ACELERAR. Use FREIO para reduzir ou dar ré. Se cair, toque em VOLTAR À PISTA.</p>
+    <button class="primary" data-close="help-dialog">ENTENDI. VAMOS DE LADO.</button>
+  </dialog>
+  <dialog id="pause-dialog"><p class="eyebrow">RESPIRA. A CURVA ESPERA.</p><h2>Corrida pausada.</h2><button id="resume-button" class="primary">CONTINUAR</button><button id="restart-button" class="secondary">RECOMEÇAR</button><button id="menu-button" class="secondary">ESCOLHER OUTRA PISTA</button></dialog>
+  <dialog id="results-dialog"><p class="eyebrow" id="result-eyebrow">LINHA COMPLETA</p><h2 id="result-title">Belo drift.</h2><strong id="result-score" class="result-score">0</strong><p class="eyebrow">PONTOS DE DRIFT</p><div class="result-details"><span id="result-time"></span><span id="result-combo"></span></div><button id="again-button" class="primary">MAIS UMA CORRIDA</button><button id="results-menu-button" class="secondary">ESCOLHER OUTRA PISTA</button></dialog>
+  <div id="error-screen" hidden role="alert"><h2>Não foi possível abrir a pista.</h2><p id="error-message"></p><button id="retry-button" class="primary">TENTAR NOVAMENTE</button></div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
